@@ -429,22 +429,30 @@ function analyze(buffer) {
   if (env.length < 4) throw new Error('short');
   const maxE = Math.max(...env);
   const minLag = Math.floor(sr / 500), maxLag = Math.floor(sr / 70);
+  // 음높이: YIN 방식 (주기의 2배를 잘못 고르는 '한 옥타브 낮게 읽기'를 막는 표준 방법)
+  const W = N - maxLag - 1, d = new Float32Array(maxLag + 1), dn = new Float32Array(maxLag + 1);
   for (let f = 0; f < env.length; f++) {
     if (env[f] < maxE * 0.15) { pitch.push(0); continue; }
-    const s = f * hop; let best = 0, bestLag = 0;
-    for (let lag = minLag; lag <= maxLag; lag++) {
-      let num = 0, e1 = 0, e2 = 0;
-      for (let i = 0; i < N - lag; i++) { const p = y[s + i], q = y[s + i + lag]; num += p * q; e1 += p * p; e2 += q * q; }
-      const r = num / Math.sqrt(e1 * e2 + 1e-12);
-      if (r > best) { best = r; bestLag = lag; }
+    const s = f * hop; let run = 0, T = 0;
+    for (let tau = 1; tau <= maxLag; tau++) {
+      let sum = 0;
+      for (let i = 0; i < W; i++) { const v = y[s + i] - y[s + i + tau]; sum += v * v; }
+      d[tau] = sum; run += sum; dn[tau] = run > 0 ? sum * tau / run : 1;
     }
-    pitch.push(best > 0.55 ? sr / bestLag : 0);
+    for (let tau = minLag; tau <= maxLag; tau++) if (dn[tau] < 0.15) { while (tau < maxLag && dn[tau + 1] < dn[tau]) tau++; T = tau; break; }
+    if (!T) { let mi = minLag; for (let tau = minLag; tau <= maxLag; tau++) if (dn[tau] < dn[mi]) mi = tau; if (dn[mi] < 0.3) T = mi; }
+    pitch.push(T ? sr / T : 0);
   }
+  // 그래도 남는 옥타브 실수: 가운데 음높이에서 10반음 넘게 벗어난 값은 한 옥타브 접어 넣는다
+  const v0 = pitch.filter(v => v > 0).sort((p, q) => p - q), m0 = v0.length ? v0[v0.length >> 1] : 0;
+  if (m0) for (let i = 0; i < pitch.length; i++) { let v = pitch[i]; if (!v) continue; while (v > m0 * 1.8) v /= 2; while (v < m0 / 1.8) v *= 2; pitch[i] = v; }
   const envN = env.map(v => v / maxE);
   const voiced = pitch.filter(v => v > 0).sort((p, q) => p - q);
   const median = voiced.length ? voiced[Math.floor(voiced.length / 2)] : 0;
   const semi = f => 12 * Math.log2(f / median);
   const rangeSemi = voiced.length > 4 ? semi(voiced[Math.floor(voiced.length * 0.9)]) - semi(voiced[Math.floor(voiced.length * 0.1)]) : 0;
+  // 가운데 절반의 높낮이 폭: 문장 끝 '~요'처럼 누구나 내려가는 꼬리는 빼고 억양만 본다 (꽃 고르기용, 링크엔 안 담음)
+  const iqr = voiced.length > 4 ? semi(voiced[Math.floor(voiced.length * 0.75)]) - semi(voiced[Math.floor(voiced.length * 0.25)]) : 0;
 
   // 음높이 곡선 (-1 낮음 ~ +1 높음), 무성음 구간은 이웃 값으로 채움
   let pc = pitch.map(f => f > 0 && median ? clamp(semi(f) / 6, -1, 1) : null);
@@ -468,7 +476,7 @@ function analyze(buffer) {
 
   const out = new AudioBuffer({ length: x.length, sampleRate: sr0, numberOfChannels: 1 });
   out.copyToChannel(x, 0);
-  return { duration, env: envN, pitch: pc, median, rangeSemi, syl, seed: h >>> 0, audio: out };
+  return { duration, env: envN, pitch: pc, median, rangeSemi, iqr, syl, seed: h >>> 0, audio: out };
 }
 
 /* ========== 마음 × 목소리 → 꽃 (꽃말 출처: 경북 산림환경연구원 꽃말표·농촌진흥청·나무위키 등, 2026-12-08 조사) ========== */
@@ -625,12 +633,14 @@ const palName = p => t('pal')[p.key];
 const palFor = md => md ? PALETTES.find(p => md < p.max) : PALETTES.find(p => p.key === 'lavender');
 // 꽃의 실제 색 목록 안에서 목소리 높이로 고름 (낮은 목소리 → 목록 앞쪽 색)
 const flowerPal = (sp, md) => { const cs = sp.col.map(k => PAL[k]); return cs[Math.min(cs.length - 1, Math.floor(PALETTES.indexOf(palFor(md)) / PALETTES.length * cs.length))]; };
-// 목소리 느낌: 공유 링크에 담긴 값(높낮이 폭·음높이·빠르기)만으로 판정 → 링크로 열어도 같은 결과
+// 목소리 느낌: 녹음할 때만 판정(억양 폭 iqr·음높이). 링크로 열면 담긴 꽃(fl)에서 거꾸로 읽는다 → moodOf
+// 기준(2026-12-08 실측): 단조로운 합성음 2.2~2.4반음, 억양 큰 합성음 7.6, 사람 슬픈 목소리 0.2~1.3
 function voiceMood(f) {
-  if (f.rangeSemi > 9) return 'lively';
-  if (f.rangeSemi < 4.5 || f.syl / f.duration < 2.2) return 'calm';
+  if (f.iqr >= 4) return 'lively';
+  if (f.iqr < 1.5) return 'calm';
   return !f.median || f.median < 170 ? 'warm' : 'bright';
 }
+const moodOf = f => { const i = PICK[f.feel] ? PICK[f.feel].indexOf(f.fl) : -1; return i >= 0 ? MOODS[i] : null; };
 function genVoiceTree(f) {
   const r = rng(f.seed);
   const sp = f.fl ? FL[f.fl] : null, own = sp && !f.legacy;   // own: 꽃의 실제 색을 씀 (옛 링크는 예전처럼 목소리 8색)
@@ -928,7 +938,9 @@ function renderReading() {
   if (rd.type === 'link') { setReading(t('readLink')(S.members.map(m => m.f.name).join(', '))); renderCard(null); return; }
   const m = rd.m, f = m.f, tn = t('tone'), ex = t('expr');
   const tone = !f.median ? tn.none : f.median < 160 ? tn.low : f.median < 220 ? tn.mid : tn.high;
-  const expr = f.rangeSemi > 7 ? ex.wide : f.rangeSemi > 3 ? ex.mid : ex.calm;
+  // 꽃 카드의 '목소리가 ○○해서'와 말이 엇갈리지 않게, 마음 꽃이 있으면 그 느낌을 따른다
+  const md = moodOf(f);
+  const expr = md ? (md === 'lively' ? ex.wide : md === 'calm' ? ex.calm : ex.mid) : f.rangeSemi > 7 ? ex.wide : f.rangeSemi > 3 ? ex.mid : ex.calm;
   const who = (f.name === T.ko.me || f.name === T.en.me) ? '' : f.name;   // 이름을 비워 기본값 '나/Me'가 된 경우엔 호칭 생략
   const acc = m.tree.accN >= 3 ? palName(m.tree.accent) : '';   // 몇 송이 안 되면 굳이 언급하지 않음
   const fl = f.fl ? (LANG === 'ko' ? [flName(f.fl), ro(flName(f.fl))] : FL[f.fl].en) : null, hana = f.fl ? flHana(f.fl) : '';
@@ -945,8 +957,8 @@ function renderCard(f) {
   line([[name, 1], [` · ${t('bloomLbl')} ${sp.bloom[LANG]}`]], 'fc-title');
   line([[t('hanaLbl') + ' '], [`“${sp.hana[LANG]}”`, 1]]);
   if (!f.legacy) {
-    const mood = voiceMood(f), others = PICK[f.feel].filter(id => id !== f.fl).map(flName);
-    line(t('cardWhy')(t('mood')[mood], t('feelWord')[f.feel], name, others));
+    const mood = moodOf(f), others = PICK[f.feel].filter(id => id !== f.fl).map(flName);
+    if (mood) line(t('cardWhy')(t('mood')[mood], t('feelWord')[f.feel], name, others));
   }
   line([[`💡 ${sp.fact[LANG]}`]], 'fc-fact');
   if (f.to) line(t('cardTo')(f.to));
