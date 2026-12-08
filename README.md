@@ -14,12 +14,14 @@ Live: https://bloom.stockmolt.ai
 |---|---|---|
 | 목소리 분석 | 무음 자르기, 음량 곡선, 음높이(자기상관), 음절 수 | `function analyze` |
 | 나무 생성 | 시드 기반 재귀 가지, 꽃 색 8가지 + 보조 색 | `PALETTES`, `function genVoiceTree` |
-| 마음 고르기 | 사랑·감사·그리움·응원·미안함 → 꽃말 있는 꽃 모양 | `HEARTS`, `function drawFlower`, `hana:` |
+| 마음 × 목소리 → 꽃 | 누구에게(문구만) + 마음 9개 × 목소리 느낌 4개 → 꽃·꽃나무 36종. 꽃말·피는 때·이야기 카드, 꽃의 실제 색 | `PICK`, `FL`, `function voiceMood`, `function drawFlower`, `function renderCard` |
 | 한 번에 피우기 | 가족 숲 최대 6그루, 링크 공유 (`#f=` 해시에 나무 모양만 압축) | `compact`, `encodeForest`, `loadFromHash` |
 | 매일 키우기 | 하루 한 번 녹음할 때마다 성장, 8번이면 만개. 이 기기 localStorage(`vb.garden`)에만 저장 | `/* ========== 매일 키우기` |
 | 한/영 | `T.ko` / `T.en` 사전, `?lang=en` | `const T = {` |
 
 ## 고칠 때 주의
+- 꽃 데이터(`FL`)의 꽃말은 2026-12-08 출처 확인본. 설계는 `docs/specs/2026-12-08-feeling-flowers-design.md`
+- 링크에는 고른 꽃 id(`fl`)가 들어감. `FL`에서 꽃 id를 지우거나 바꾸면 이미 보낸 링크의 꽃이 사라짐. 옛 v0.4 링크(`h`=rose 등)는 `LEGACY`로 처리
 - 공유 링크 호환: `compact`/`expand` 필드를 바꾸면 이미 보낸 링크가 깨질 수 있음. 새 필드는 선택 항목으로 추가
 - 나무 모양용 rng 호출 순서를 바꾸면 기존 링크의 나무 모양이 달라짐 (새 무작위 값은 별도 rng 사용)
 - 화면 그리기는 프레임당 수만 번의 캔버스 호출이 있어 무거움. 자라는 중이 아닐 때는 초당 약 10회만 다시 그림 (`frame.dirty`)

@@ -77,6 +77,13 @@
   .hchip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted)}
   .hchip.on{border-color:rgba(255,184,203,.6);background:rgba(255,184,203,.12);color:var(--text)}
   .hhint{font-size:12px;color:var(--muted)}
+  .tochips{margin-top:8px}
+  .fcard{background:rgba(255,184,203,.07);border:1px solid rgba(255,184,203,.28);border-radius:14px;padding:12px 15px;margin:-6px 0 18px;font-size:13.5px;color:var(--muted)}
+  .fcard p{margin:4px 0}
+  .fcard b{color:var(--text);font-weight:600}
+  .fcard .fc-title{font-size:15px;color:var(--text)}
+  .fcard .fc-title b{color:var(--accent)}
+  .fcard .fc-fact{font-size:12.5px}
   .hhint b{color:var(--accent);font-weight:600}
   .gstat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 18px}
   .gline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -115,6 +122,7 @@
       <p class="lead" id="introLead"></p>
       <label class="field"><span data-i="whoLabel"></span>
         <input type="text" id="who" maxlength="12" data-ph="whoPh"></label>
+      <div class="field"><span data-i="toLabel"></span><input type="text" id="to" maxlength="10" data-ph="toPh"><div class="hearts tochips" id="toChips"></div></div>
       <div class="field"><span data-i="heartLabel"></span><div class="hearts" id="hearts"></div><small class="hhint" id="heartHint"></small></div>
       <div class="btns">
         <button class="btn primary" id="recBtn" data-i="rec"></button>
@@ -133,6 +141,7 @@
     <section id="result" hidden>
       <h1 id="resTitle" style="font-size:30px"></h1>
       <div class="reading" id="reading"></div>
+      <div class="fcard" id="flowerCard" hidden></div>
       <div class="field"><span data-i="membersLabel"></span><div class="members" id="members"></div></div>
       <label class="field"><span data-i="titleLabel"></span>
         <input type="text" id="title" maxlength="24"></label>
@@ -166,6 +175,7 @@
       </div>
       <label class="field"><span data-i="gNameLabel"></span>
         <input type="text" id="gName" maxlength="12" data-ph="gNamePh"></label>
+      <div class="field"><span data-i="toLabel"></span><input type="text" id="gTo" maxlength="10" data-ph="toPh"><div class="hearts tochips" id="gToChips"></div></div>
       <div class="field"><span data-i="heartLabel"></span><div class="hearts" id="gHearts"></div><small class="hhint" id="gHeartHint"></small></div>
       <div class="btns">
         <button class="btn primary" id="gRecBtn"></button>
@@ -191,6 +201,10 @@
 /* ========== 다국어 (한국어 / English) ========== */
 const koFlower = p => p.endsWith('꽃') ? p : p + ' 꽃';   // '벚꽃 꽃'처럼 겹치지 않게
 const koTint = p => p.endsWith('빛') ? p : p + '빛';      // '단풍빛 장미', '물빛 장미'
+const batchim = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 ? c % 28 : 0; };   // 받침 번호 (0 = 없음, 8 = ㄹ)
+const jo = (w, a, b) => batchim(w) ? a : b;                     // 튤립이 / 장미가
+const ro = w => { const b = batchim(w); return b && b !== 8 ? '으로' : '로'; };   // 튤립으로 / 장미로 / 물망초로
+const toKo = to => /(에게|께)$/.test(to) ? to : to + '에게';       // '엄마' → '엄마에게'
 const T = {
   ko: {
     docTitle: '목소리꽃', logo: '목소리<span>꽃</span>', langBtn: 'EN',
@@ -211,7 +225,7 @@ const T = {
     how: ['<b>왼쪽 가지는 말의 시작, 오른쪽 가지는 말의 끝</b>이에요.', '목소리가 높아지는 순간의 가지는 하늘로 곧게, 낮아지는 순간의 가지는 옆으로 늘어져요.',
       '크게 말한 부분일수록 꽃이 크고 풍성해요. 잠깐 쉰 부분은 꽃 없이 빈 가지로 남아요.', '평균 음높이가 꽃의 색(8가지)을, 말의 리듬이 가지 수를 정해요.',
       '높낮이를 살려 말할수록 목소리가 올라간 자리에 다른 색 꽃이 섞여 피어요. 말 빠르기에 따라 섞이는 색이 달라져요.',
-      '마음을 고르면 그 꽃말을 가진 꽃 모양(장미·카네이션·물망초·프리지아·히아신스)으로 피어요. 색은 여전히 목소리가 정해요.',
+      '<b>마음을 고르면</b> 그 마음의 꽃말을 가진 꽃 네 가지 중 하나가 목소리 느낌(차분한·따뜻한·밝은·생생한)에 따라 골라져요. 꽃의 실제 색 안에서 목소리 높이가 색을 정해요.',
       '<b>🌱 매일 키우기</b>에서는 하루 한 번 들려줄 때마다 나무가 자라고, 8번이면 꽃이 활짝 펴요.',
       '땅 아래 뿌리는 실제 목소리의 파형이에요.', '가족 숲에는 최대 6그루까지 심을 수 있어요.'],
     removeTip: '이 나무 빼기', removeConfirm: '정말 뺄까요?', noName: '이름 없음', me: '나',
@@ -223,11 +237,11 @@ const T = {
     pEmptyTitle: '목소리를 들려주세요', pEmptySub: '말하는 순간, 한 그루의 꽃나무가 자라요', pForest: '우리 가족 숲',
     pNameTitle: name => `${name}의 목소리`, pPrecious: '소중한 목소리',
     pSub1: (d, dur, syl, hz, pal) => `${d} · ${dur}초 · ${syl}음절 · ${hz}${pal}`, pSubN: (d, n) => `${d} · ${n}개의 목소리로 자란 숲`, pBrand: '목 소 리 꽃',
-    pal: { camellia: '동백', maple: '단풍', gold: '금빛', mint: '민트', water: '물빛', lavender: '라벤더', cherry: '벚꽃', peony: '모란' },
+    pal: { camellia: '동백', maple: '단풍', gold: '금빛', mint: '민트', water: '물빛', lavender: '라벤더', cherry: '벚꽃', peony: '모란', white: '하얀', purple: '보라', blue: '파랑' },
     tone: { none: '음높이를 읽기 어려운 소리', low: '낮고 따뜻한 목소리', mid: '부드러운 중간 높이의 목소리', high: '맑고 높은 목소리' },
     expr: { wide: '높낮이가 풍부해서 가지가 넓게 퍼졌어요', mid: '높낮이가 적당해서 가지가 고르게 뻗었어요', calm: '차분하게 말해서 가지가 곧게 자랐어요' },
     readMember: (name, tone, pal, syl, expr, acc, fl, hana) => [[name ? name + '님은 ' : ''], [tone, 1], ['라서 '],
-      ...(fl ? [[`${koTint(pal)} ${fl[0]}`, 1], [`${fl[1]} 피었어요.`]] : [[koFlower(pal), 1], ['이 피었어요.']]),
+      ...(fl ? [[`${pal ? koTint(pal) + ' ' : ''}${fl[0]}`, 1], [`${fl[1]} 피었어요.`]] : [[koFlower(pal), 1], ['이 피었어요.']]),
       ['\n'], [`${syl}번의 말소리 리듬으로 가지를 나누었고, ${expr}.`],
       ...(acc ? [['\n'], ['목소리가 올라간 순간마다 '], [koFlower(acc), 1], ['이 섞여 피었어요.']] : []),
       ...(hana ? [['\n'], ['꽃말 '], [`“${hana}”`, 1]] : [])],
@@ -239,13 +253,18 @@ const T = {
       '링크를 연 가족이 <b>➕ 목소리 더하기</b>로 자기 나무를 심고, 다시 공유해요.', '링크가 한 번 오갈 때마다 숲에 나무가 한 그루씩 늘어나요. (최대 6그루)'],
     guideTip: '💡 숲은 링크 안에 담겨 있어요. 꼭 <b>가장 마지막에 받은 링크</b>로 이어서 심어 주세요. 앱 설치나 회원가입은 필요 없어요.',
     modeGift: '🎁 한 번에 피우기', modeGarden: '🌱 매일 키우기',
+    toLabel: '누구를 생각하며 말할까요? (선택)', toPh: '예) 엄마', toChips: ['엄마', '아빠', '연인', '친구', '아이', '나'],
     heartLabel: '어떤 마음을 담을까요? (선택)',
-    heart: { none: '🌼 그냥 목소리', rose: '🌹 사랑', carnation: '🙏 감사', forget: '💭 그리움', freesia: '💪 응원', hyacinth: '🙇 미안함' },
-    flower: { rose: ['장미', '로'], carnation: ['카네이션', '으로'], forget: ['물망초', '로'], freesia: ['프리지아', '로'], hyacinth: ['히아신스', '로'] },
-    hana: { rose: '사랑해요', carnation: '감사해요, 존경해요', forget: '나를 잊지 마세요', freesia: '새로운 시작을 응원해요', hyacinth: '미안해요, 용서해 주세요' },
+    feel: { none: '🌼 그냥 목소리', love: '🌹 사랑', thanks: '🙏 감사', miss: '💭 그리움', cheer: '💪 응원', sorry: '🙇 미안함',
+      congrats: '🎉 축하', comfort: '🤍 위로', respect: '🌿 존경', promise: '🤝 약속' },
+    feelWord: { love: '사랑', thanks: '감사', miss: '그리움', cheer: '응원', sorry: '미안함', congrats: '축하', comfort: '위로', respect: '존경', promise: '약속' },
     heartHintNone: '고르지 않으면 목소리 모양 그대로의 꽃이 피어요.',
-    heartHint: (fl, hana) => [[fl, 1], [' 모양으로 피어요 · 꽃말 '], [`“${hana}”`, 1]],
-    pNote: hana => `꽃말 · “${hana}”`, noFlower: '목소리꽃',
+    heartHint: names => [['목소리 느낌에 따라 '], [names.join('·'), 1], [` 중 하나가 피어요.`]],
+    mood: { calm: '차분해서', warm: '따뜻해서', bright: '밝아서', lively: '생생해서' },
+    cardWhy: (mood, feel, fl, others) => [['목소리가 '], [mood, 1], [` ‘${feel}’의 꽃 중 `], [fl + jo(fl, '이', '가'), 1], [` 골라졌어요. (다른 꽃: ${others.join('·')})`]],
+    cardTo: to => [[toKo(to), 1], [' 보내는 꽃이에요.']],
+    hanaLbl: '꽃말', bloomLbl: '피는 때',
+    pNote: hana => `꽃말 · “${hana}”`, pNoteTo: (to, fl, hana) => `${toKo(to)} · ${fl} · “${hana}”`, noFlower: '목소리꽃',
     gTitle: '목소리를 들려줄수록<br><em>자라는 나무</em>',
     gLead: '하루 한 번 목소리를 들려주면 나무가 조금씩 자라요. 8번 들려주면 꽃이 활짝 피고, 그날그날의 목소리 색과 마음이 꽃으로 쌓여요.',
     gNameLabel: '나무 주인 이름 (선택)', gNamePh: '예) 지우',
@@ -282,7 +301,7 @@ const T = {
     how: ['<b>Left branches are the start of what was said, right branches the end.</b>', 'Where the voice rises, branches reach upward; where it falls, they spread and droop.',
       'Louder moments grow bigger, fuller blossoms. Pauses leave bare branches.', 'The average pitch picks the blossom color (8 in all); the rhythm of speech sets how the branches split.',
       'The more expressively you speak, the more blossoms of a second color appear where your voice rose. How fast you speak picks that color.',
-      'Pick a feeling and the blossoms take the shape of a flower with that meaning (rose, carnation, forget-me-not, freesia, hyacinth). Your voice still picks the color.',
+      '<b>Pick a feeling</b> and one of four flowers that carry that meaning is chosen by the mood of your voice (calm, warm, bright or lively). Your pitch picks the color among the flower’s real colors.',
       'In <b>🌱 Grow day by day</b>, the tree grows each time you share a voice, once a day, and is in full bloom after 8.',
       'The roots below the ground are the real waveform of the voice.', 'A family forest can hold up to 6 trees.'],
     removeTip: 'Remove this tree', removeConfirm: 'Remove?', noName: 'Unnamed', me: 'Me',
@@ -294,11 +313,11 @@ const T = {
     pEmptyTitle: 'Let me hear a voice', pEmptySub: 'The moment you speak, a blossoming tree begins to grow', pForest: 'Our Family Forest',
     pNameTitle: name => `${name}’s Voice`, pPrecious: 'A Precious Voice',
     pSub1: (d, dur, syl, hz, pal) => `${d} · ${dur}s · ${syl} syllables · ${hz}${pal}`, pSubN: (d, n) => `${d} · A forest grown from ${n} voices`, pBrand: 'V O I C E   B L O O M',
-    pal: { camellia: 'Camellia', maple: 'Maple', gold: 'Golden', mint: 'Mint', water: 'Sky Blue', lavender: 'Lavender', cherry: 'Cherry', peony: 'Peony' },
+    pal: { camellia: 'Camellia', maple: 'Maple', gold: 'Golden', mint: 'Mint', water: 'Sky Blue', lavender: 'Lavender', cherry: 'Cherry', peony: 'Peony', white: 'White', purple: 'Purple', blue: 'Blue' },
     tone: { none: 'a voice whose pitch was hard to read', low: 'a low, warm voice', mid: 'a soft, mid-range voice', high: 'a clear, high voice' },
     expr: { wide: 'its lively rise and fall spread the branches wide', mid: 'its gentle rise and fall spread the branches evenly', calm: 'its calm tone let the branches grow straight' },
     readMember: (name, tone, pal, syl, expr, acc, fl, hana) => [[name ? name + ' has ' : 'This is '], [tone, 1],
-      ...(fl ? [[', so it bloomed into '], [`${pal}-toned ${fl[1]}`, 1], ['.']] : [[', so '], [pal, 1], [' blossoms bloomed.']]),
+      ...(fl ? [[', so it bloomed into '], [`${pal ? pal + '-toned ' : ''}${fl[1]}`, 1], ['.']] : [[', so '], [pal, 1], [' blossoms bloomed.']]),
       ['\n'], [`${syl} beats of speech shaped the branches, and ${expr}.`],
       ...(acc ? [['\n'], ['Wherever the voice rose, '], [acc, 1], [' blossoms mixed in.']] : []),
       ...(hana ? [['\n'], ['Flower meaning: '], [`“${hana}”`, 1]] : [])],
@@ -310,13 +329,18 @@ const T = {
       'Whoever opens it taps <b>➕ Add a voice</b>, plants their tree and shares it again.', 'Each time the link goes around, the forest grows by one tree (up to 6).'],
     guideTip: '💡 The forest lives inside the link, so always continue from <b>the most recent link</b> you received. No app or sign-up needed.',
     modeGift: '🎁 Bloom at once', modeGarden: '🌱 Grow day by day',
+    toLabel: 'Who are you thinking of? (optional)', toPh: 'e.g. Mom', toChips: ['Mom', 'Dad', 'My love', 'Friend', 'My child', 'Me'],
     heartLabel: 'What feeling goes with it? (optional)',
-    heart: { none: '🌼 Just my voice', rose: '🌹 Love', carnation: '🙏 Thanks', forget: '💭 Missing you', freesia: '💪 Cheering', hyacinth: '🙇 Sorry' },
-    flower: { rose: ['Rose', 'roses'], carnation: ['Carnation', 'carnations'], forget: ['Forget-me-not', 'forget-me-nots'], freesia: ['Freesia', 'freesias'], hyacinth: ['Hyacinth', 'hyacinths'] },
-    hana: { rose: 'I love you', carnation: 'Thank you, with respect', forget: 'Forget me not', freesia: 'Cheering on your new start', hyacinth: 'I’m sorry, please forgive me' },
+    feel: { none: '🌼 Just my voice', love: '🌹 Love', thanks: '🙏 Thanks', miss: '💭 Missing you', cheer: '💪 Cheering', sorry: '🙇 Sorry',
+      congrats: '🎉 Congrats', comfort: '🤍 Comfort', respect: '🌿 Respect', promise: '🤝 Promise' },
+    feelWord: { love: 'love', thanks: 'thanks', miss: 'missing you', cheer: 'cheering', sorry: 'sorry', congrats: 'congrats', comfort: 'comfort', respect: 'respect', promise: 'promise' },
     heartHintNone: 'Skip it and the blossoms take the shape of your voice alone.',
-    heartHint: (fl, hana) => [['Blooms as '], [fl, 1], [' · meaning '], [`“${hana}”`, 1]],
-    pNote: hana => `Flower meaning · “${hana}”`, noFlower: 'Voice Bloom',
+    heartHint: names => [['Depending on your voice, one of '], [names.join(' · '), 1], [' will bloom.']],
+    mood: { calm: 'calm', warm: 'warm', bright: 'bright', lively: 'lively' },
+    cardWhy: (mood, feel, fl, others) => [['Your voice was '], [mood, 1], [`, so among the flowers of “${feel}”, `], [fl, 1], [` was chosen. (Others: ${others.join(', ')})`]],
+    cardTo: to => [['A flower for '], [to, 1], ['.']],
+    hanaLbl: 'Meaning', bloomLbl: 'Blooms',
+    pNote: hana => `Flower meaning · “${hana}”`, pNoteTo: (to, fl, hana) => `For ${to} · ${fl} · “${hana}”`, noFlower: 'Voice Bloom',
     gTitle: 'A tree that grows<br><em>with every voice</em>',
     gLead: 'Share your voice once a day and the tree grows a little. After 8 voices it bursts into bloom, and each day’s voice color and feeling gathers as flowers.',
     gNameLabel: 'Whose tree is it? (optional)', gNamePh: 'e.g. Lily',
@@ -447,22 +471,124 @@ function analyze(buffer) {
   return { duration, env: envN, pitch: pc, median, rangeSemi, syl, seed: h >>> 0, audio: out };
 }
 
+/* ========== 마음 × 목소리 → 꽃 (꽃말 출처: 경북 산림환경연구원 꽃말표·농촌진흥청·나무위키 등, 2026-12-08 조사) ========== */
+const FEELS = ["love","thanks","miss","cheer","sorry","congrats","comfort","respect","promise"];
+const MOODS = ["calm","warm","bright","lively"];   // 목소리 느낌 (voiceMood)
+// PICK[마음] = [차분한, 따뜻한, 밝은, 생생한] 목소리일 때 피는 꽃
+const PICK = {
+  love: ["lily","rose","tulip","azalea"],
+  thanks: ["campanula","carnation","dandelion","dahlia"],
+  miss: ["lilac","forget","sunflower","crapemyrtle"],
+  cheer: ["hepatica","freesia","forsythia","canna"],
+  sorry: ["violet","hyacinth","whitetulip","aster"],
+  congrats: ["lilyvalley","gardenia","iris","peony"],
+  comfort: ["misun","cotton","chamomile","poppy"],
+  respect: ["magnolia","plum","kerria","treepeony"],
+  promise: ["ipap","mugunghwa","sansuyu","lisianthus"],
+};
+const LEGACY = { rose: 'love', carnation: 'thanks', forget: 'miss', freesia: 'cheer', hyacinth: 'sorry' };   // v0.4 링크의 h 값
+// 꽃: 이름 · 꽃말 · 피는 때 · 이야기 · 실제 색(PAL 키) · 모양
+const FL = {
+  lily: { ko: "백합", en: ["Lily","lilies"], hana: { ko: "순수한 사랑, 순결", en: "Purity, pure love" }, bloom: { ko: "6~7월", en: "Jun–Jul" },
+    fact: { ko: "백합의 '백'은 흰 백(白)이 아닌 일백 백(百)이에요. 비늘이 겹겹이 뭉친 알뿌리에서 왔어요.", en: "The 'baek' in 백합 means 'hundred', not 'white' — from its bulb of many packed scales." }, col: ["white"], sh: {t: "star",n: 6,len: 0.62,w: 0.22,c: "#f2c14e",cr: 0.1} },
+  rose: { ko: "장미", en: ["Rose","roses"], hana: { ko: "사랑, 열정", en: "Love" }, bloom: { ko: "5~6월", en: "May–Jun" },
+    fact: { ko: "장미는 미국의 공식 국화로, 1986년 법으로 정해졌어요.", en: "The rose became the official national flower of the USA by law in 1986." }, col: ["camellia"], sh: {t: "rose"} },
+  tulip: { ko: "빨간 튤립", en: ["Red tulip","red tulips"], hana: { ko: "사랑의 고백", en: "Declaration of love" }, bloom: { ko: "4~5월", en: "Apr–May" },
+    fact: { ko: "튤립이라는 이름은 꽃 모양이 터번을 닮았다는 별명(튈벤드)에서 왔어요.", en: "'Tulip' comes from a Turkish nickname meaning 'turban', which the flower resembles." }, col: ["camellia"], sh: {t: "tulip"} },
+  azalea: { ko: "진달래", en: ["Korean azalea","azaleas"], hana: { ko: "사랑의 기쁨", en: "Joy of love" }, bloom: { ko: "3~4월", en: "Mar–Apr" },
+    fact: { ko: "먹을 수 있는 꽃이라 '참꽃'이라 불렀고, 봄이면 꽃잎으로 화전을 부쳤어요.", en: "Edible, it was called 'chamkkot' (true flower) and fried into spring flower pancakes (hwajeon)." }, col: ["cherry","peony"], sh: {t: "five",n: 5,pr: 0.42,c: "#c2427a",cr: 0.12} },
+  campanula: { ko: "캄파눌라", en: ["Campanula","campanulas"], hana: { ko: "감사의 마음", en: "Gratitude" }, bloom: { ko: "5~7월", en: "May–Jul" },
+    fact: { ko: "대표 품종은 캔터베리 대성당의 종을 닮아 영어로 'Canterbury bells'라 불려요.", en: "Its best-known species is called 'Canterbury bells' after the bells of Canterbury Cathedral." }, col: ["lavender","purple"], sh: {t: "bell"} },
+  carnation: { ko: "카네이션", en: ["Carnation","carnations"], hana: { ko: "사랑, 감사", en: "Love and gratitude" }, bloom: { ko: "5~7월", en: "May–Jul" },
+    fact: { ko: "1907년 미국에서 돌아가신 어머니를 기리며 카네이션을 나눈 데서 어버이날 꽃이 됐어요.", en: "It became the Parents'/Mother's Day flower after a woman in the US handed out carnations for her late mother in 1907." }, col: ["camellia","cherry"], sh: {t: "ruffle"} },
+  dandelion: { ko: "민들레", en: ["Dandelion","dandelions"], hana: { ko: "감사하는 마음, 행복", en: "Gratitude, happiness" }, bloom: { ko: "4~5월", en: "Apr–May" },
+    fact: { ko: "영어 이름은 프랑스어 '사자의 이빨'에서 왔어요. 잎이 뾰족해서예요.", en: "'Dandelion' comes from French dent-de-lion, 'lion's tooth', after its jagged leaves." }, col: ["gold"], sh: {t: "daisy",n: 24,w: 0.07,c: "#f6c21a",cr: 0.32} },
+  dahlia: { ko: "달리아", en: ["Dahlia","dahlias"], hana: { ko: "감사, 화려함", en: "Gratitude, elegance" }, bloom: { ko: "7~10월", en: "Jul–Oct" },
+    fact: { ko: "스웨덴 식물학자 안데르스 달의 이름을 땄고, 1963년 멕시코 국화가 됐어요.", en: "Named after Swedish botanist Anders Dahl, it became Mexico's national flower in 1963." }, col: ["peony","maple","camellia"], sh: {t: "daisy",n: 16,w: 0.16,c: "#f4c430",cr: 0.2} },
+  lilac: { ko: "라일락", en: ["Lilac","lilacs"], hana: { ko: "젊은 날의 추억, 첫사랑", en: "Joy of youth, first love" }, bloom: { ko: "4~5월", en: "Apr–May" },
+    fact: { ko: "'미스김라일락'은 한국 털개회나무를 미국에서 개량해 다시 들여온 품종이에요.", en: "The 'Miss Kim' lilac was bred in the US from a Korean wild lilac, then reimported to Korea." }, col: ["lavender","white"], sh: {t: "cluster",tiny: 1} },
+  forget: { ko: "물망초", en: ["Forget-me-not","forget-me-nots"], hana: { ko: "나를 잊지 마세요", en: "Forget me not, true love" }, bloom: { ko: "5~6월", en: "May–Jun" },
+    fact: { ko: "강물에 휩쓸린 기사가 연인에게 꽃을 던지며 '나를 잊지 마오'라 외쳤다는 독일 전설이 있어요.", en: "A German legend says a knight swept away by a river threw the flower to his love, crying 'Forget me not!'" }, col: ["water"], sh: {t: "five"} },
+  sunflower: { ko: "해바라기", en: ["Sunflower","sunflowers"], hana: { ko: "그리움, 기다림", en: "Adoration, longing" }, bloom: { ko: "7~9월", en: "Jul–Sep" },
+    fact: { ko: "해를 따라 도는 건 어릴 때뿐이고, 활짝 핀 뒤엔 주로 동쪽을 바라봐요.", en: "Sunflowers only track the sun while young; once in full bloom they mostly face east." }, col: ["gold"], sh: {t: "daisy",n: 20,w: 0.13,c: "#5a3a1a",cr: 0.36} },
+  crapemyrtle: { ko: "배롱나무", en: ["Crape myrtle","crape myrtle blossoms"], hana: { ko: "떠나간 벗을 그리워함", en: "Missing a friend who has gone" }, bloom: { ko: "7~9월", en: "Jul–Sep" },
+    fact: { ko: "꽃이 100일 가까이 피어 '목백일홍', 줄기를 만지면 흔들린다고 '간지럼나무'라고도 해요.", en: "It blooms for about 100 days, and is nicknamed the 'tickle tree' because it seems to shiver when touched." }, col: ["peony","white"], sh: {t: "ruffle"} },
+  hepatica: { ko: "노루귀", en: ["Hepatica","hepaticas"], hana: { ko: "인내, 믿음, 신뢰", en: "Patience, faith, trust" }, bloom: { ko: "2~4월", en: "Feb–Apr" },
+    fact: { ko: "말려 나오는 세모난 잎이 노루의 귀를 닮아 '노루귀'라는 이름이 붙었어요.", en: "Its curled, triangular young leaves look like a roe deer's ears — hence the Korean name." }, col: ["white","cherry","lavender"], sh: {t: "star",n: 8,len: 0.45,w: 0.2,c: "#fff6d0",cr: 0.16} },
+  freesia: { ko: "프리지아", en: ["Freesia","freesias"], hana: { ko: "당신의 시작을 응원합니다", en: "Cheering your new start" }, bloom: { ko: "1~4월", en: "Jan–Apr" },
+    fact: { ko: "독일 의사이자 식물학자 프리드리히 프레제의 이름을 땄어요.", en: "It is named after the German physician and botanist Friedrich Freese." }, col: ["gold"], sh: {t: "star",n: 6} },
+  forsythia: { ko: "개나리", en: ["Forsythia","forsythia blossoms"], hana: { ko: "희망, 깊은 정, 달성", en: "Hope" }, bloom: { ko: "3~4월", en: "Mar–Apr" },
+    fact: { ko: "개나리는 한국 고유종으로, 3월 중순 제주에서 피기 시작해 4월 초 중부까지 올라와요.", en: "Forsythia koreana is native to Korea; it opens on Jeju in mid-March and reaches central Korea by early April." }, col: ["gold"], sh: {t: "star",n: 4,len: 0.55,w: 0.22,c: "#e8a20c",cr: 0.12} },
+  canna: { ko: "칸나", en: ["Canna","cannas"], hana: { ko: "정열, 쾌활", en: "Passion, cheerfulness" }, bloom: { ko: "6~10월", en: "Jun–Oct" },
+    fact: { ko: "뿌리줄기에 녹말이 많아 페루·인도 등에선 먹거리로도 키워요.", en: "Its rhizomes are rich in starch, so it's grown as a food crop in places like Peru and India." }, col: ["camellia","maple","gold"], sh: {t: "star",n: 5,len: 0.55,w: 0.24,c: "#ffd24a",cr: 0.12} },
+  violet: { ko: "제비꽃", en: ["Violet","violets"], hana: { ko: "겸손, 성실", en: "Modesty, faithfulness" }, bloom: { ko: "4~5월", en: "Apr–May" },
+    fact: { ko: "강남 갔던 제비가 돌아올 무렵 핀다고 '제비꽃'이라 불렀다는 설이 있어요.", en: "One theory says it's called 'swallow flower' in Korean because it blooms when swallows return in spring." }, col: ["purple"], sh: {t: "five",n: 5,pr: 0.38,c: "#fff1a8",cr: 0.14} },
+  hyacinth: { ko: "히아신스", en: ["Hyacinth","hyacinths"], hana: { ko: "미안해요, 용서해 주세요", en: "I’m sorry, please forgive me" }, bloom: { ko: "3~4월", en: "Mar–Apr" },
+    fact: { ko: "그리스 신화에서 아폴론이 아끼던 청년 휘아킨토스의 피에서 피어났다고 해요.", en: "In Greek myth it sprang from the blood of Hyacinthus, the youth beloved by Apollo." }, col: ["purple"], sh: {t: "cluster"} },
+  whitetulip: { ko: "흰 튤립", en: ["White tulip","white tulips"], hana: { ko: "용서, 사과", en: "Forgiveness, a fresh start" }, bloom: { ko: "4~5월", en: "Apr–May" },
+    fact: { ko: "네덜란드에선 튤립 알뿌리 값이 치솟았다 폭락한 '튤립 투기 파동'이 있었어요.", en: "The Netherlands once saw 'tulip mania', when tulip bulb prices soared and then crashed." }, col: ["white"], sh: {t: "tulip"} },
+  aster: { ko: "공작초", en: ["Aster","asters"], hana: { ko: "화해, 이제 그만 화 풀어요", en: "Reconciliation" }, bloom: { ko: "9~10월", en: "Sep–Oct" },
+    fact: { ko: "한 줄기에 작은 꽃이 여러 송이 달려 꽃다발 빈틈을 채우는 꽃으로 많이 써요.", en: "Each stem carries many small blooms, so florists use it to fill gaps in bouquets." }, col: ["white","lavender"], sh: {t: "daisy",n: 16,w: 0.1,c: "#f4c430",cr: 0.24} },
+  lilyvalley: { ko: "은방울꽃", en: ["Lily of the valley","lilies of the valley"], hana: { ko: "행복한 기별, 틀림없이 행복해진다", en: "Return of happiness" }, bloom: { ko: "5~6월", en: "May–Jun" },
+    fact: { ko: "프랑스에선 5월 1일 '은방울꽃의 날'에 이 꽃을 주고받아요.", en: "In France, people exchange lily of the valley on May 1st, the day of the muguet." }, col: ["white"], sh: {t: "bell"} },
+  gardenia: { ko: "치자꽃", en: ["Gardenia","gardenias"], hana: { ko: "한없는 즐거움, 행복", en: "Boundless joy, happiness" }, bloom: { ko: "6~7월", en: "Jun–Jul" },
+    fact: { ko: "치자 열매는 단무지·면을 노랗게 물들이는 천연 색소로 쓰여요.", en: "Gardenia fruit gives a natural yellow dye used to color pickled radish and noodles." }, col: ["white"], sh: {t: "star",n: 6,len: 0.5,w: 0.26,c: "#f6e7b0",cr: 0.14} },
+  iris: { ko: "붓꽃", en: ["Iris","irises"], hana: { ko: "좋은 소식, 기쁜 소식", en: "Good news" }, bloom: { ko: "5~6월", en: "May–Jun" },
+    fact: { ko: "꽃봉오리가 먹물을 묻힌 붓을 닮아 '붓꽃'이라는 이름이 붙었어요.", en: "Its Korean name means 'brush flower' — the bud looks like a brush dipped in ink." }, col: ["purple","lavender","gold"], sh: {t: "star",n: 6,len: 0.55,w: 0.2,c: "#f4c430",cr: 0.12} },
+  peony: { ko: "작약", en: ["Peony","peonies"], hana: { ko: "새로운 시작을 축하해요, 수줍음", en: "Happy life" }, bloom: { ko: "5~6월", en: "May–Jun" },
+    fact: { ko: "작약은 모란과 꽃이 꼭 닮았지만, 모란은 나무이고 작약은 풀이에요.", en: "Peonies look just like tree peonies, but the tree peony is a shrub while the peony is a herb." }, col: ["cherry","peony","white"], sh: {t: "rose"} },
+  misun: { ko: "미선나무", en: ["Korean white forsythia","white forsythia blossoms"], hana: { ko: "모든 슬픔이 사라진다", en: "All sorrows will fade" }, bloom: { ko: "3~4월", en: "Mar–Apr" },
+    fact: { ko: "세계에서 한국에만 사는 1속 1종 나무로, 열매가 둥근 부채(미선)를 닮았어요.", en: "Found only in Korea, the sole species of its genus; its fruit looks like a round fan (miseon)." }, col: ["white","cherry"], sh: {t: "star",n: 4,len: 0.45,w: 0.25,c: "#fff6e0",cr: 0.14} },
+  cotton: { ko: "목화", en: ["Cotton flower","cotton flowers"], hana: { ko: "어머니의 사랑", en: "A mother's love" }, bloom: { ko: "7~8월", en: "Jul–Aug" },
+    fact: { ko: "고려 말 문익점이 원나라에서 목화씨를 들여온 이야기로 유명해요.", en: "It's famous in Korea through Mun Ik-jeom, who brought cotton seeds from Yuan China in the late Goryeo era." }, col: ["white"], sh: {t: "five",n: 5,pr: 0.44,c: "#f4e1a0",cr: 0.18} },
+  chamomile: { ko: "캐모마일", en: ["Chamomile","chamomile flowers"], hana: { ko: "역경 속의 힘, 역경을 이겨내는 힘", en: "Patience in adversity, energy in adversity" }, bloom: { ko: "5~7월", en: "May–Jul" },
+    fact: { ko: "서양에선 잠들기 전에 마시는 허브차로 즐겨 써요.", en: "In the West it's a favorite herbal tea to drink before bed." }, col: ["white","gold"], sh: {t: "daisy",n: 14,w: 0.12,c: "#f4c430",cr: 0.3} },
+  poppy: { ko: "꽃양귀비", en: ["Red poppy","red poppies"], hana: { ko: "위안, 위로", en: "Consolation" }, bloom: { ko: "6~8월", en: "Jun–Aug" },
+    fact: { ko: "1차 세계대전 이후 전쟁에서 잃은 이들을 기리는 꽃이 됐어요.", en: "Since World War I, it has been worn to remember those lost in war." }, col: ["camellia"], sh: {t: "five",n: 4,pr: 0.46,c: "#2a1a1a",cr: 0.16} },
+  magnolia: { ko: "목련", en: ["Magnolia","magnolias"], hana: { ko: "고귀함, 숭고한 정신", en: "Nobility, love of nature" }, bloom: { ko: "3~4월", en: "Mar–Apr" },
+    fact: { ko: "목련 무리는 공룡이 살던 백악기부터 있던, 가장 오래된 꽃 중 하나예요.", en: "Magnolias date back to the Cretaceous, the age of dinosaurs — among the oldest flowering plants." }, col: ["white"], sh: {t: "star",n: 6,len: 0.6,w: 0.26,c: "#f6e2b8",cr: 0.12} },
+  plum: { ko: "매화", en: ["Plum blossom","plum blossoms"], hana: { ko: "고결한 마음, 기품, 인내", en: "Noble heart, grace, perseverance" }, bloom: { ko: "2~4월", en: "Feb–Apr" },
+    fact: { ko: "매화는 난초·국화·대나무와 함께 선비의 절개를 뜻하는 사군자예요.", en: "With orchid, chrysanthemum and bamboo, it's one of the 'Four Gentlemen' symbolizing a scholar's integrity." }, col: ["white","cherry","camellia"], sh: {t: "five",n: 5,pr: 0.36,c: "#f5d76e",cr: 0.16} },
+  kerria: { ko: "황매화", en: ["Kerria","kerria blossoms"], hana: { ko: "숭고, 높은 기풍", en: "Sublime, lofty spirit" }, bloom: { ko: "4~5월", en: "Apr–May" },
+    fact: { ko: "매화를 닮은 노란 꽃이지만, 매화(벚나무속)와는 속이 다른 황매화속 나무예요.", en: "Its yellow flowers resemble plum blossoms, but it belongs to a different genus." }, col: ["gold"], sh: {t: "five",n: 5,pr: 0.4,c: "#e8a20c",cr: 0.15} },
+  treepeony: { ko: "모란", en: ["Tree peony","tree peonies"], hana: { ko: "은혜, 존경", en: "Gratitude for grace, respect" }, bloom: { ko: "4~5월", en: "Apr–May" },
+    fact: { ko: "'꽃의 왕(화왕)'이라 불렸고, 선덕여왕이 그림만 보고 향기 없는 꽃임을 맞혔대요.", en: "Called the 'king of flowers'; Queen Seondeok guessed from a painting alone that it had no scent." }, col: ["peony","camellia","white"], sh: {t: "rose",c: "#f2c14e"} },
+  ipap: { ko: "이팝나무", en: ["Fringe tree","fringe-tree blossoms"], hana: { ko: "영원한 사랑", en: "Eternal love" }, bloom: { ko: "5~6월", en: "May–Jun" },
+    fact: { ko: "흰 꽃이 쌀밥(이밥)을 닮아 이름이 붙었고, 꽃이 많이 피면 풍년이 든다고 믿었어요.", en: "Named for flowers that look like bowls of white rice; a heavy bloom was believed to foretell a good harvest." }, col: ["white"], sh: {t: "cluster",tiny: 1} },
+  mugunghwa: { ko: "무궁화", en: ["Rose of Sharon","Rose of Sharon blossoms"], hana: { ko: "일편단심, 영원", en: "Unwavering heart, eternity" }, bloom: { ko: "7~10월", en: "Jul–Oct" },
+    fact: { ko: "꽃 한 송이는 하루 만에 지지만, 매일 새 꽃이 피어 100일 가까이 이어져요.", en: "Each bloom lasts just one day, but new ones open daily for about 100 days." }, col: ["cherry","white","lavender"], sh: {t: "five",n: 5,pr: 0.44,c: "#b0306a",cr: 0.18} },
+  sansuyu: { ko: "산수유", en: ["Cornelian cherry","cornelian cherry blossoms"], hana: { ko: "영원불변의 사랑", en: "Everlasting, unchanging love" }, bloom: { ko: "3~4월", en: "Mar–Apr" },
+    fact: { ko: "전남 구례는 2014년 기준 전국 산수유의 70% 이상을 생산한 산수유 고장이에요.", en: "As of 2014, Gurye in South Jeolla produced over 70% of Korea's cornelian cherries." }, col: ["gold"], sh: {t: "cluster",tiny: 1} },
+  lisianthus: { ko: "리시안셔스", en: ["Lisianthus","lisianthus"], hana: { ko: "변치 않는 사랑", en: "Unchanging love" }, bloom: { ko: "6~9월", en: "Jun–Sep" },
+    fact: { ko: "도라지와 닮아 '꽃도라지'라고도 불러요.", en: "In Korea it's also called 'flower bellflower' (kkot-doraji) for its resemblance to the balloon flower." }, col: ["purple","white","cherry"], sh: {t: "rose"} },
+};
+const flName = id => LANG === 'ko' ? FL[id].ko : FL[id].en[0];
+const flHana = id => FL[id].hana[LANG];
+const flowerNote = f => f.to ? t('pNoteTo')(f.to, flName(f.fl), flHana(f.fl)) : t('pNote')(flHana(f.fl));
+
 /* ========== 공유용 압축 (목소리 대신 나무 모양 정보만) ========== */
 const Q = 48;
-const HEARTS = ['rose', 'carnation', 'forget', 'freesia', 'hyacinth'];   // 마음 → 꽃말이 있는 꽃 모양
-function compact(f, name, heart) {
+// sel = { feel: 마음, to: 누구에게 }. 고른 꽃 id(fl)를 링크에 함께 담아, 나중에 꽃 표가 바뀌어도 이미 보낸 링크의 꽃은 그대로
+function compact(f, name, sel) {
   const q = (arr, map) => Array.from({ length: Q }, (_, i) => Math.round(clamp(map(sampleAt(arr, i / (Q - 1)))) * 35).toString(36)).join('');
   const c = { n: name, md: Math.round(f.median), d: Math.round(f.duration * 10), s: f.syl, r: Math.round(f.rangeSemi * 10), sd: f.seed,
     e: q(f.env, v => v), p: q(f.pitch, v => (v + 1) / 2) };
-  if (HEARTS.includes(heart)) c.h = heart;
+  if (sel && PICK[sel.feel]) {
+    c.h = sel.feel; c.fl = PICK[sel.feel][MOODS.indexOf(voiceMood(f))];
+    const to = (sel.to || '').trim().slice(0, 10); if (to) c.to = to;
+  }
   return c;
 }
 function expand(m) {
   const ok = m && typeof m.n === 'string' && [m.md, m.d, m.s, m.r, m.sd].every(Number.isFinite) &&
     typeof m.e === 'string' && typeof m.p === 'string' && m.e.length === Q && m.p.length === Q && /^[0-9a-z]+$/.test(m.e + m.p);
   if (!ok) throw new Error('bad');
+  // 새 링크: h=마음, fl=꽃. 옛 v0.4 링크: h=꽃 이름(rose 등) → 그 꽃 그대로, 색도 예전처럼 목소리 8색(legacy)
+  let feel = '', fl = '', legacy = false;
+  if (PICK[m.h] && FL[m.fl]) { feel = m.h; fl = m.fl; }
+  else if (LEGACY[m.h]) { feel = LEGACY[m.h]; fl = m.h; legacy = true; }
   return { name: m.n.slice(0, 12), median: clamp(m.md, 0, 1000), duration: clamp(m.d / 10, 0.4, 10), syl: clamp(m.s, 1, 60),
-    rangeSemi: clamp(m.r / 10, 0, 48), seed: m.sd >>> 0, heart: HEARTS.includes(m.h) ? m.h : '',
+    rangeSemi: clamp(m.r / 10, 0, 48), seed: m.sd >>> 0, feel, fl, legacy, to: feel && typeof m.to === 'string' ? m.to.slice(0, 10) : '',
     env: [...m.e].map(c => clamp(parseInt(c, 36) / 35)), pitch: [...m.p].map(c => clamp(parseInt(c, 36) / 35) * 2 - 1) };
 }
 function encodeForest() {
@@ -488,16 +614,34 @@ const PALETTES = [
   { max: 240, key: 'cherry', c: ['#ffbfd2', '#ff8db0', '#fff0f5'] },
   { max: 1e9, key: 'peony', c: ['#ff86c8', '#e04aa0', '#ffd6ee'] },
 ];
+// 꽃의 실제 색 중 목소리 8색에 없는 것 (pc = 한지 배경에서 흰 꽃이 묻히지 않게 쓰는 색)
+const EXTRA_PAL = [
+  { key: 'white', c: ['#fffaf3', '#f1e6ee', '#ffffff'], pc: ['#f3dccf', '#e6c6bb', '#f8e9e1'] },
+  { key: 'purple', c: ['#a679e8', '#7d4fc9', '#d4bcff'] },
+  { key: 'blue', c: ['#6f9dff', '#3f6ee0', '#b9d0ff'] },
+];
+const PAL = Object.fromEntries([...PALETTES, ...EXTRA_PAL].map(p => [p.key, p]));
 const palName = p => t('pal')[p.key];
 const palFor = md => md ? PALETTES.find(p => md < p.max) : PALETTES.find(p => p.key === 'lavender');
+// 꽃의 실제 색 목록 안에서 목소리 높이로 고름 (낮은 목소리 → 목록 앞쪽 색)
+const flowerPal = (sp, md) => { const cs = sp.col.map(k => PAL[k]); return cs[Math.min(cs.length - 1, Math.floor(PALETTES.indexOf(palFor(md)) / PALETTES.length * cs.length))]; };
+// 목소리 느낌: 공유 링크에 담긴 값(높낮이 폭·음높이·빠르기)만으로 판정 → 링크로 열어도 같은 결과
+function voiceMood(f) {
+  if (f.rangeSemi > 9) return 'lively';
+  if (f.rangeSemi < 4.5 || f.syl / f.duration < 2.2) return 'calm';
+  return !f.median || f.median < 170 ? 'warm' : 'bright';
+}
 function genVoiceTree(f) {
   const r = rng(f.seed);
-  const palette = palFor(f.median);
+  const sp = f.fl ? FL[f.fl] : null, own = sp && !f.legacy;   // own: 꽃의 실제 색을 씀 (옛 링크는 예전처럼 목소리 8색)
+  const palette = own ? flowerPal(sp, f.median) : palFor(f.median);
   const rk = rng((f.seed ^ 0x85ebca6b) >>> 0);   // 꽃마다 고정 번호(매일 키우기에서 어느 날 목소리 색인지 정할 때 씀)
   // 보조 색: 말 빠르기로 고르고, 높낮이가 풍부할수록 목소리가 올라간 순간에 더 많이 섞인다
   const rate = f.syl / f.duration;
-  const accent = PALETTES[(PALETTES.indexOf(palette) + 3 + (rate > 3 ? 1 : 0) + (rate > 4.5 ? 1 : 0)) % PALETTES.length];
-  const accP = clamp((f.rangeSemi - 2) / 14, 0, 0.5);   // 차분하면(2반음 이하) 한 가지 색, 높낮이가 클수록 많이 섞임
+  const cs = own ? sp.col.map(k => PAL[k]) : null;
+  const accent = own ? (cs.length > 1 ? cs[(cs.indexOf(palette) + 1) % cs.length] : null)   // 한 가지 색 꽃이면 보조 색 없음
+    : PALETTES[(PALETTES.indexOf(palette) + 3 + (rate > 3 ? 1 : 0) + (rate > 4.5 ? 1 : 0)) % PALETTES.length];
+  const accP = accent ? clamp((f.rangeSemi - 2) / 14, 0, 0.5) : 0;   // 차분하면(2반음 이하) 한 가지 색, 높낮이가 클수록 많이 섞임
   const ra = rng((f.seed ^ 0x9e3779b9) >>> 0);   // 나무 모양용 rng와 분리해서 기존 링크의 나무 모양은 그대로 유지
   let accN = 0;
   const maxD = clamp(6 + (f.duration > 2.5 ? 1 : 0) + (f.syl > 7 ? 1 : 0), 6, 8);
@@ -535,7 +679,7 @@ function genVoiceTree(f) {
   }
   const root = node(0, 1, 0.08, 0, 1);
   root.a = P(0.5) * 0.06;
-  return { maxD, palette, accent, accN, root, shape: f.heart || 'bloom' };
+  return { maxD, palette, accent, accN, root, shape: sp ? sp.sh : 'bloom' };
 }
 
 /* ========== 그리기 ========== */
@@ -543,16 +687,19 @@ const THEMES = {
   night: { bg: ['#10163a', '#2b2353'], text: '#f3f0ff', sub: '#aeaad6', line: 'rgba(255,255,255,.28)', root: 'rgba(205,195,255,.4)',
     trunk: ['#4a3328', '#5a3e30', '#6a4a39', '#7a5843', '#88654f', '#93715b', '#9d7c66', '#a68671', '#ae907b'], stars: true },
   paper: { bg: ['#f8f3e9', '#efe5d3'], text: '#3a2d25', sub: '#8a786a', line: 'rgba(70,50,35,.3)', root: 'rgba(120,90,70,.35)',
-    trunk: ['#3b2a20', '#453226', '#4f3a2d', '#594334', '#634c3c', '#6d5544', '#775e4c', '#816754', '#8a705c'], stars: false },
+    trunk: ['#3b2a20', '#453226', '#4f3a2d', '#594334', '#634c3c', '#6d5544', '#775e4c', '#816754', '#8a705c'], stars: false, paperish: true },
 };
 const STARS = Array.from({ length: 90 }, (_, i) => { const r = rng(i * 99 + 7); return { x: r() * 750, y: r() * 560, s: r() * 1.4 + 0.3, ph: r() * 6.3 }; });
 const SERIF = '"Noto Serif KR", Batang, Georgia, serif';
 
+// shape: 'bloom'(기본) 또는 { t: 모양 타입, n: 꽃잎 수, c: 가운데 색, ... } — 꽃 30여 종을 모양 타입 몇 개의 조합으로 그린다
 function drawFlower(ctx, x, y, rad, rot, col, light, shape) {
   if (rad < 2.4) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.283); ctx.fill(); return; }
   ctx.fillStyle = col;
+  const s = typeof shape === 'string' ? { t: shape } : shape, T = s.t;
   const circ = (cx, cy, r) => { ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, 6.283); };
-  if (shape === 'rose') {   // 장미: 둥근 꽃송이 + 안으로 말려 들어가는 꽃잎 선
+  const eye = (c, r) => { ctx.fillStyle = c; ctx.beginPath(); circ(x, y, rad * r); ctx.fill(); };
+  if (T === 'rose') {   // 장미·작약·라넌큘러스: 둥근 꽃송이 + 안으로 말려 들어가는 꽃잎 선
     ctx.beginPath();
     for (let k = 0; k < 5; k++) { const a = rot + k * 1.2566; circ(x + Math.cos(a) * rad * 0.42, y + Math.sin(a) * rad * 0.42, rad * 0.46); }
     ctx.fill();
@@ -560,34 +707,80 @@ function drawFlower(ctx, x, y, rad, rot, col, light, shape) {
     ctx.beginPath();
     for (let k = 0; k < 5; k++) { const a = rot + k * 1.2566 + 0.63; ctx.moveTo(x + Math.cos(a - 0.5) * rad * 0.62, y + Math.sin(a - 0.5) * rad * 0.62); ctx.arc(x, y, rad * 0.62, a - 0.5, a + 0.5); }
     for (let k = 0; k <= 12; k++) { const a = rot + k * 0.9, rr = rad * 0.42 * (1 - k / 14), px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-    ctx.stroke(); return;
+    ctx.stroke();
+    if (s.c) eye(s.c, 0.16);   // 동백처럼 가운데 노란 꽃술
+    return;
   }
-  if (shape === 'carnation') {   // 카네이션: 가장자리가 오글오글 주름진 꽃
+  if (T === 'ruffle') {   // 카네이션: 가장자리가 오글오글 주름진 꽃
     ctx.beginPath();
     for (let k = 0; k < 11; k++) { const a = rot + k * 0.571; circ(x + Math.cos(a) * rad * 0.6, y + Math.sin(a) * rad * 0.6, rad * 0.33); }
     circ(x, y, rad * 0.55); ctx.fill();
-    ctx.globalAlpha *= 0.7; ctx.fillStyle = light; ctx.beginPath(); circ(x, y, rad * 0.2); ctx.fill(); ctx.globalAlpha /= 0.7; return;
+    ctx.globalAlpha *= 0.7; eye(light, 0.2); ctx.globalAlpha /= 0.7; return;
   }
-  if (shape === 'forget') {   // 물망초: 동그란 꽃잎 5장 + 노란 눈
+  if (T === 'five') {   // 물망초·매화·벚꽃·동백 등: 동그란 꽃잎 n장 (+ 끝이 오목한 꽃잎) + 가운데 눈
+    const n = s.n || 5, st = 6.2832 / n;
     ctx.beginPath();
-    for (let k = 0; k < 5; k++) { const a = rot + k * 1.2566; circ(x + Math.cos(a) * rad * 0.5, y + Math.sin(a) * rad * 0.5, rad * 0.4); }
-    ctx.fill(); ctx.fillStyle = '#ffe27a'; ctx.beginPath(); circ(x, y, rad * 0.22); ctx.fill(); return;
-  }
-  if (shape === 'freesia') {   // 프리지아: 끝이 뾰족한 꽃잎 6장
-    ctx.beginPath();
-    for (let k = 0; k < 6; k++) {
-      const a = rot + k * 1.0472, ex = x + Math.cos(a) * rad * 0.5, ey = y + Math.sin(a) * rad * 0.5;
-      ctx.moveTo(ex + Math.cos(a) * rad * 0.58, ey + Math.sin(a) * rad * 0.58); ctx.ellipse(ex, ey, rad * 0.58, rad * 0.2, a, 0, 6.283);
+    for (let k = 0; k < n; k++) {
+      const a = rot + k * st, ca = Math.cos(a), sa = Math.sin(a);
+      if (s.notch) {   // 벚꽃: 꽃잎 끝이 살짝 갈라진 모양 (작은 원 두 개)
+        circ(x + ca * rad * 0.36, y + sa * rad * 0.36, rad * 0.3);
+        for (const d of [-1, 1]) circ(x + ca * rad * 0.6 - sa * d * rad * 0.13, y + sa * rad * 0.6 + ca * d * rad * 0.13, rad * 0.22);
+      } else circ(x + ca * rad * 0.5, y + sa * rad * 0.5, rad * (s.pr || 0.4));
     }
-    ctx.fill(); ctx.fillStyle = light; ctx.beginPath(); circ(x, y, rad * 0.18); ctx.fill(); return;
+    ctx.fill(); eye(s.c || '#ffe27a', s.cr || 0.22); return;
   }
-  if (shape === 'hyacinth') {   // 히아신스: 작은 종 모양 꽃이 송이송이 모인 모양
+  if (T === 'star') {   // 프리지아·백합·목련 등: 끝이 뾰족한 꽃잎 n장
+    const n = s.n || 6, st = 6.2832 / n, L = s.len || 0.58, w = s.w || 0.2;
+    ctx.beginPath();
+    for (let k = 0; k < n; k++) {
+      const a = rot + k * st, ex = x + Math.cos(a) * rad * 0.5, ey = y + Math.sin(a) * rad * 0.5;
+      ctx.moveTo(ex + Math.cos(a) * rad * L, ey + Math.sin(a) * rad * L); ctx.ellipse(ex, ey, rad * L, rad * w, a, 0, 6.283);
+    }
+    ctx.fill(); eye(s.c || light, s.cr || 0.18); return;
+  }
+  if (T === 'daisy') {   // 데이지·해바라기·국화·거베라: 가는 꽃잎 여러 장 + 큰 가운데
+    const n = s.n || 14, st = 6.2832 / n;
+    ctx.beginPath();
+    for (let k = 0; k < n; k++) {
+      const a = rot + k * st, ex = x + Math.cos(a) * rad * 0.56, ey = y + Math.sin(a) * rad * 0.56;
+      ctx.moveTo(ex + Math.cos(a) * rad * 0.44, ey + Math.sin(a) * rad * 0.44); ctx.ellipse(ex, ey, rad * 0.44, rad * (s.w || 0.11), a, 0, 6.283);
+    }
+    ctx.fill(); eye(s.c || '#f4c430', s.cr || 0.3); return;
+  }
+  if (T === 'cluster') {   // 히아신스·라일락·수국·이팝나무: 작은 꽃이 송이송이 모인 모양
+    if (s.tiny) {   // 자잘한 꽃 여러 송이
+      ctx.beginPath(); circ(x, y, rad * 0.24);
+      for (let k = 0; k < 7; k++) { const a = rot + k * 0.8976, d = k % 2 ? 0.62 : 0.42; circ(x + Math.cos(a) * rad * d, y + Math.sin(a) * rad * d, rad * 0.24); }
+      ctx.fill(); return;
+    }
     ctx.beginPath();
     for (let k = 0; k < 4; k++) { const a = rot + k * 1.5708; circ(x + Math.cos(a) * rad * 0.42, y + Math.sin(a) * rad * 0.42, rad * 0.34); }
     circ(x, y, rad * 0.32); ctx.fill();
     ctx.fillStyle = light; ctx.beginPath();
     for (let k = 0; k < 4; k++) { const a = rot + k * 1.5708; circ(x + Math.cos(a) * rad * 0.42, y + Math.sin(a) * rad * 0.42, rad * 0.09); }
     ctx.fill(); return;
+  }
+  if (T === 'bell') {   // 은방울꽃·캄파눌라: 아래로 늘어진 종 모양 (끝이 물결)
+    const r = rad * 1.15, tilt = Math.sin(rot) * 0.25, tx = Math.sin(tilt) * r, sc = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.32 + tx * 0.3, y - r * 0.55);
+    ctx.bezierCurveTo(x - r * 0.42, y - r * 0.1, x - r * 0.42, y + r * 0.2, x - r * 0.6 + tx, y + r * 0.45);
+    for (let k = 0; k < 3; k++) { const x0 = x - r * 0.6 + tx + k * r * 0.4; ctx.quadraticCurveTo(x0 + r * 0.2, y + r * (0.45 + 0.3 * sc), x0 + r * 0.4, y + r * 0.45); }
+    ctx.bezierCurveTo(x + r * 0.42, y + r * 0.2, x + r * 0.42, y - r * 0.1, x + r * 0.32 + tx * 0.3, y - r * 0.55);
+    ctx.quadraticCurveTo(x + tx * 0.3, y - r * 0.75, x - r * 0.32 + tx * 0.3, y - r * 0.55);
+    ctx.fill(); return;
+  }
+  if (T === 'tulip') {   // 튤립: 위가 세 갈래로 뾰족한 컵 모양 (하늘을 향함)
+    const r = rad * 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.5, y - r * 0.62);
+    ctx.lineTo(x - r * 0.22, y - r * 0.3); ctx.lineTo(x, y - r * 0.72); ctx.lineTo(x + r * 0.22, y - r * 0.3); ctx.lineTo(x + r * 0.5, y - r * 0.62);
+    ctx.bezierCurveTo(x + r * 0.62, y + r * 0.1, x + r * 0.35, y + r * 0.55, x, y + r * 0.55);
+    ctx.bezierCurveTo(x - r * 0.35, y + r * 0.55, x - r * 0.62, y + r * 0.1, x - r * 0.5, y - r * 0.62);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(70,10,35,.25)'; ctx.lineWidth = Math.max(0.5, rad * 0.06);
+    ctx.beginPath(); ctx.moveTo(x, y - r * 0.5); ctx.quadraticCurveTo(x - r * 0.05, y + r * 0.1, x, y + r * 0.5); ctx.stroke();
+    return;
   }
   for (let k = 0; k < 5; k++) {
     const a = rot + k * 1.2566;
@@ -614,7 +807,8 @@ function drawTree(ctx, tree, th, bx, by, scale, p, time) {
       ctx.globalAlpha = 0.92;
       const day = tree.days && tree.days[lf.e];   // 매일 키우기: 그 꽃이 맡은 날의 목소리 색·마음
       const pal = day ? day.palette : lf.a ? tree.accent : tree.palette;
-      drawFlower(ctx, x2 + lf.ox * scale, y2 + lf.oy * scale, lf.s * scale * lg, lf.rot, pal.c[lf.c], '#fffaf0', day ? day.shape : tree.shape);
+      const cols = th.paperish && pal.pc ? pal.pc : pal.c;   // 흰 꽃은 한지 배경에선 살구빛으로
+      drawFlower(ctx, x2 + lf.ox * scale, y2 + lf.oy * scale, lf.s * scale * lg, lf.rot, cols[lf.c], '#fffaf0', day ? day.shape : tree.shape);
       ctx.globalAlpha = 1;
     }
   })(tree.root, bx, by, 0);
@@ -674,7 +868,7 @@ function renderPoster(ctx, st, time) {
   if (st.sub) sub = st.sub;
   fitText(ctx, sub, 660, 400, 16);
   ctx.fillText(sub, 375, 882);
-  const note = st.note !== undefined ? st.note : n === 1 && ms[0].f.heart ? t('pNote')(t('hana')[ms[0].f.heart]) : '';
+  const note = st.note !== undefined ? st.note : n === 1 && ms[0].f.fl ? flowerNote(ms[0].f) : '';
   if (note) { ctx.globalAlpha = 0.85; fitText(ctx, note, 640, 400, 15); ctx.fillText(note, 375, 912); ctx.globalAlpha = 1; }
   ctx.font = `400 13px ${SERIF}`; ctx.globalAlpha = 0.7;
   ctx.fillText(t('pBrand'), 375, 952); ctx.globalAlpha = 1;
@@ -731,14 +925,37 @@ function setReading(parts) {
 }
 function renderReading() {
   const rd = S.reading; if (!rd) return;
-  if (rd.type === 'link') { setReading(t('readLink')(S.members.map(m => m.f.name).join(', '))); return; }
+  if (rd.type === 'link') { setReading(t('readLink')(S.members.map(m => m.f.name).join(', '))); renderCard(null); return; }
   const m = rd.m, f = m.f, tn = t('tone'), ex = t('expr');
   const tone = !f.median ? tn.none : f.median < 160 ? tn.low : f.median < 220 ? tn.mid : tn.high;
   const expr = f.rangeSemi > 7 ? ex.wide : f.rangeSemi > 3 ? ex.mid : ex.calm;
   const who = (f.name === T.ko.me || f.name === T.en.me) ? '' : f.name;   // 이름을 비워 기본값 '나/Me'가 된 경우엔 호칭 생략
   const acc = m.tree.accN >= 3 ? palName(m.tree.accent) : '';   // 몇 송이 안 되면 굳이 언급하지 않음
-  const fl = f.heart ? t('flower')[f.heart] : null, hana = f.heart ? t('hana')[f.heart] : '';
-  setReading(t('readMember')(who, tone, palName(m.tree.palette), f.syl, expr, acc, fl, hana));
+  const fl = f.fl ? (LANG === 'ko' ? [flName(f.fl), ro(flName(f.fl))] : FL[f.fl].en) : null, hana = f.fl ? flHana(f.fl) : '';
+  const one = f.fl && !f.legacy && FL[f.fl].col.length === 1;
+  setReading(t('readMember')(who, tone, one ? '' : palName(m.tree.palette), f.syl, expr, acc, fl, hana));
+  renderCard(f);
+}
+// 꽃 정보 카드: 꽃말 · 피는 때 · 왜 이 꽃인지 · 짧은 이야기
+function renderCard(f) {
+  const box = $('#flowerCard'); box.textContent = ''; box.hidden = !f || !f.fl;
+  if (box.hidden) return;
+  const sp = FL[f.fl], name = flName(f.fl);
+  const line = (parts, cls) => { const p = document.createElement('p'); if (cls) p.className = cls; appendParts(p, parts); box.append(p); };
+  line([[name, 1], [` · ${t('bloomLbl')} ${sp.bloom[LANG]}`]], 'fc-title');
+  line([[t('hanaLbl') + ' '], [`“${sp.hana[LANG]}”`, 1]]);
+  if (!f.legacy) {
+    const mood = voiceMood(f), others = PICK[f.feel].filter(id => id !== f.fl).map(flName);
+    line(t('cardWhy')(t('mood')[mood], t('feelWord')[f.feel], name, others));
+  }
+  line([[`💡 ${sp.fact[LANG]}`]], 'fc-fact');
+  if (f.to) line(t('cardTo')(f.to));
+}
+function appendParts(el, parts) {
+  for (const [txt, bold] of parts) {
+    if (txt === '\n') { el.append(document.createElement('br')); continue; }
+    if (bold) { const b = document.createElement('b'); b.textContent = txt; el.append(b); } else el.append(txt);
+  }
 }
 function renderMembers() {
   const box = $('#members'); box.textContent = '';
@@ -772,7 +989,7 @@ function renderIntroText() {
   $('#backBtn').hidden = !n;
 }
 function showResult() { $('#intro').hidden = true; $('#result').hidden = false; $('#shareBox').hidden = true; renderMembers(); renderReading(); }
-function showIntro() { renderIntroText(); $('#who').value = ''; S.heart = 'none'; renderHearts(); $('#intro').hidden = false; $('#result').hidden = true; }
+function showIntro() { renderIntroText(); $('#who').value = ''; $('#to').value = ''; S.heart = 'none'; renderHearts(); $('#intro').hidden = false; $('#result').hidden = true; }
 function resetAll() {
   if (S.src) { try { S.src.stop(); } catch {} }
   Object.assign(S, { members: [], title: '', date: '', growing: null, growStart: -1, queue: [], reading: null });
@@ -797,19 +1014,29 @@ function applyLang() {
 
 /* ========== 마음 고르기 (꽃말) ========== */
 function renderHearts() {
-  for (const [boxId, hintId] of [['#hearts', '#heartHint'], ['#gHearts', '#gHeartHint']]) {
+  for (const [boxId, hintId, toId] of [['#hearts', '#heartHint', '#toChips'], ['#gHearts', '#gHeartHint', '#gToChips']]) {
     const box = $(boxId); box.textContent = '';
-    for (const k of ['none', ...HEARTS]) {
+    for (const k of ['none', ...FEELS]) {
       const b = document.createElement('button'); b.type = 'button';
-      b.className = 'hchip' + (S.heart === k ? ' on' : ''); b.textContent = t('heart')[k];
+      b.className = 'hchip' + (S.heart === k ? ' on' : ''); b.textContent = t('feel')[k];
       b.onclick = () => { S.heart = k; renderHearts(); };
       box.append(b);
     }
     const hint = $(hintId); hint.textContent = '';
-    const parts = S.heart === 'none' ? [[t('heartHintNone')]] : t('heartHint')(t('flower')[S.heart][0], t('hana')[S.heart]);
-    for (const [txt, bold] of parts) { if (bold) { const e = document.createElement('b'); e.textContent = txt; hint.append(e); } else hint.append(txt); }
+    appendParts(hint, S.heart === 'none' ? [[t('heartHintNone')]] : t('heartHint')(PICK[S.heart].map(flName)));
+    // 누구에게: 빠른 칩을 누르면 입력칸에 채워짐 (직접 적어도 됨)
+    const tb = $(toId); tb.textContent = '';
+    const inp = $(toId === '#toChips' ? '#to' : '#gTo');
+    for (const w of t('toChips')) {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'hchip' + (inp.value.trim() === w ? ' on' : ''); b.textContent = w;
+      b.onclick = () => { inp.value = inp.value.trim() === w ? '' : w; renderHearts(); };
+      tb.append(b);
+    }
   }
 }
+$('#to').oninput = $('#gTo').oninput = () => renderHearts();
+const sel = () => S.heart === 'none' ? null : { feel: S.heart, to: $(S.mode === 'garden' ? '#gTo' : '#to').value };
 
 /* ========== 매일 키우기 (이 기기에만 저장) ========== */
 const G_KEY = 'vb.garden', G_FULL = 8, G_MAX = 60;
@@ -842,7 +1069,7 @@ function buildGarden() {
   if (!n) { GV.tree = null; GV.f = null; return; }
   const fs = G.entries.map(expand);
   const tree = genVoiceTree(fs[0]);   // 나무 모양은 첫 목소리가 정하고, 꽃은 날마다의 목소리가 나눠 맡는다
-  tree.days = fs.map(f => ({ palette: palFor(f.median), shape: f.heart || 'bloom' }));
+  tree.days = fs.map(f => { const sp = f.fl && FL[f.fl]; return { palette: sp && !f.legacy ? flowerPal(sp, f.median) : palFor(f.median), shape: sp ? sp.sh : 'bloom' }; });
   (function walk(nd) { for (const lf of nd.leaves) lf.e = pickDay(lf.k, n); nd.children.forEach(walk); })(tree.root);
   GV.tree = tree; GV.f = fs[n - 1];   // 뿌리(파형)는 가장 최근 목소리
   const i = Math.min(n, G_FULL);
@@ -862,13 +1089,13 @@ function gardenView() {
     theme: S.theme, scaleMul: GV.s,
     members: [{ f: lastF, tree: GV.tree, p: GV.p, rootU: GV.rootU }],
     title: t('pGardenTitle')(G.name), sub: t('pGardenSub')(fmtDay(G.entries[0].dt, true), n, t('gStages')[Math.min(n, G_FULL)]),
-    note: lastF.heart && last.dt === dayKey() ? t('pTodayNote')(t('hana')[lastF.heart]) : ''
+    note: lastF.fl && last.dt === dayKey() ? t('pTodayNote')(flHana(lastF.fl)) : ''
   };
 }
 function gardenAdd(buf) {
   const f = analyzeOrToast(buf); if (!f) return;
   G.name = $('#gName').value.trim().slice(0, 12);
-  const c = compact(f, G.name || t('me'), S.heart); c.dt = dayKey();
+  const c = compact(f, G.name || t('me'), sel()); c.dt = dayKey();
   const n0 = G.entries.length, replaced = n0 > 0 && G.entries[n0 - 1].dt === c.dt;
   if (replaced) G.entries[n0 - 1] = c; else G.entries.push(c);
   if (G.entries.length > G_MAX) G.entries.splice(1, 1);   // 첫 목소리(나무 모양)는 남기고 오래된 기록부터 정리
@@ -881,7 +1108,7 @@ function gardenAdd(buf) {
   if (S.src) { try { S.src.stop(); } catch {} }
   const ctx = getCtx(); S.src = ctx.createBufferSource(); S.src.buffer = f.audio; S.src.connect(ctx.destination); S.src.start(ctx.currentTime + 0.05);
   toast(replaced ? t('gReplaced') : t('gGrew')(n));
-  S.heart = 'none'; renderHearts(); renderGarden();
+  S.heart = 'none'; $('#gTo').value = ''; renderHearts(); renderGarden();
 }
 function renderGarden() {
   const n = G.entries.length, done = n > 0 && G.entries[n - 1].dt === dayKey();
@@ -895,16 +1122,16 @@ function renderGarden() {
     $('#gBar').style.width = `${Math.min(1, n / G_FULL) * 100}%`;
     $('#gToBloom').textContent = t('gToBloom')(n);
     $('#gToday').textContent = done ? t('gDone') : t('gNotYet');
-    const lh = expand(G.entries[n - 1]).heart;
-    $('#gNote').textContent = lh && done ? t('pTodayNote')(t('hana')[lh]) : '';
+    const lf = expand(G.entries[n - 1]).fl;
+    $('#gNote').textContent = lf && done ? t('pTodayNote')(flHana(lf)) : '';
   }
   $('#gRecBtn').textContent = !n ? t('gRecFirst') : done ? t('gRecAgain') : t('gRecToday');
   $('#gLogField').hidden = $('#gBtnRow').hidden = !n;
   const log = $('#gLog'); log.textContent = '';
   for (const c of G.entries.slice().reverse()) {
     const f = expand(c), chip = document.createElement('span'); chip.className = 'chip'; chip.style.paddingRight = '12px';
-    const dot = document.createElement('i'); dot.style.background = palFor(f.median).c[0];
-    chip.append(dot, `${fmtDay(c.dt)} · ${f.heart ? t('flower')[f.heart][0] : t('noFlower')}`);
+    const dot = document.createElement('i'); dot.style.background = genVoiceTree(f).palette.c[0];
+    chip.append(dot, `${fmtDay(c.dt)} · ${f.fl ? flName(f.fl) : t('noFlower')}`);
     log.append(chip);
   }
 }
@@ -949,7 +1176,7 @@ function useBuffer(buf, fallbackName) {
   if (S.members.length >= MAX_MEMBERS) { toast(t('tMax')(MAX_MEMBERS)); return; }
   const f = analyzeOrToast(buf); if (!f) return;
   const name = ($('#who').value.trim() || fallbackName || t('me')).slice(0, 12);
-  const c = compact(f, name, S.heart);
+  const c = compact(f, name, sel());
   const m = makeMember(expand(c), c);   // 공유 링크로 열었을 때와 똑같은 나무가 되도록 압축본으로 만든다
   m.audio = f.audio;
   if (!S.date) S.date = today();
